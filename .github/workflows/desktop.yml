@@ -1,0 +1,39 @@
+name: Build Windows app
+on:
+  push:
+    branches: [main]
+    paths:
+      - hub-desktop-source.zip
+      - .github/workflows/desktop.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the Hub source
+        shell: pwsh
+        run: Expand-Archive -Path hub-desktop-source.zip -DestinationPath src
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build the installer
+        working-directory: src/hub
+        shell: pwsh
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never
+          Get-ChildItem dist
+      - name: Publish for auto-update and download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-latest
+          name: Hub for Windows (latest)
+          body: Download Hub-Setup-*.exe to install Hub on a Windows PC. Installed copies of Hub update themselves from this page.
+          files: |
+            src/hub/dist/Hub-Setup-*.exe
+            src/hub/dist/Hub-Setup-*.exe.blockmap
+            src/hub/dist/latest.yml
+          prerelease: false
+          make_latest: false
